@@ -12,6 +12,9 @@ import {
 
 const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:5000';
 
+// First day students can book. Everything before this is grayed out.
+const FIRST_AVAILABLE_DATE = new Date(2027, 0, 25);
+
 function AIFormTwo() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -35,28 +38,14 @@ function AIFormTwo() {
   // --------------------------------------------------
   // Constants & helpers
   // --------------------------------------------------
+  // 4-hour course, taken as two separate 2-hour sessions.
   const timeSlots = [
-    '9am-12pm EST/8am-11pm CST',
-    '2pm-5pm EST/1pm-4pm CST',
-    '10am-1pm EST/9am-12pm CST', // Friday-only
+    '9am-11am',
+    '2pm-4pm',
   ];
   const formatKey = (d) => moment(d).format('MM/DD/YYYY');
-  const isFriday = (d) => moment(d).isoWeekday() === 5;
 
-  function getNextWeekday(date) {
-    let nextDate = date.clone();
-    while (nextDate.isoWeekday() > 5) nextDate.add(1, 'day');
-    return nextDate;
-  }
-
-  // Which slots are offered on this date? (Fri has 3, others 2)
-  const slotsForDate = (d) => {
-    if (!d) return [];
-    const fri = isFriday(d);
-    return timeSlots.filter((s) =>
-      s === '10am-1pm EST/9am-12pm CST' ? fri : !fri
-    );
-  };
+  const slotsForDate = (d) => (d ? timeSlots : []);
 
   // Raw booked slots (from backend) for this date key
   const getBookedForDate = (d) => {
@@ -83,8 +72,12 @@ function AIFormTwo() {
   };
 
   // The ONLY thing that disables a DAY: raw count vs required
+  const isBeforeFirstClass = (date) =>
+    moment(date).startOf('day').isBefore(moment(FIRST_AVAILABLE_DATE).startOf('day'));
+
   const isDateDisabled = (date) => {
     if (!date) return false;
+    if (isBeforeFirstClass(date)) return true;
     const wd = moment(date).isoWeekday();
     if (wd >= 6) return true; // weekends
     const rawCount = getRawBookedCount(date);
@@ -112,15 +105,14 @@ function AIFormTwo() {
 
       // Optional: compute preview list of next 7 selectable weekdays (not required for UI)
       const preview = [];
-      let cursor = moment().add(2, 'days');
+      let cursor = moment(FIRST_AVAILABLE_DATE);
       let guard = 0;
       while (preview.length < 7 && guard < 60) {
         // skip weekends
         while (cursor.isoWeekday() > 5) cursor = cursor.clone().add(1, 'day');
         const key = cursor.format('MM/DD/YYYY');
-        const req = cursor.isoWeekday() === 5 ? 3 : 2;
         const cnt = (map[key] ?? []).length;
-        if (cnt < req) preview.push(key);
+        if (cnt < 1 && !cursor.isBefore(moment(FIRST_AVAILABLE_DATE), 'day')) preview.push(key);
         cursor = cursor.clone().add(1, 'day');
         guard++;
       }
@@ -132,6 +124,7 @@ function AIFormTwo() {
   }, []);
 
   useEffect(() => {
+    document.title = 'AI for Business';
     // Load any cached map first for snappy UI, then refresh
     const bd = sessionStorage.getItem('bookedDates');
     if (bd) {
@@ -261,7 +254,7 @@ function AIFormTwo() {
 
               <div className="col-12">
                 <small style={{ display: 'block', marginBottom: 6 }}>
-                  Dates that are crossed out are unavailable.
+                  AI for Business is a 4-hour course. Choose both 2-hour sessions below. Dates before January 25, and dates that are crossed out, are unavailable.
                 </small>
               </div>
               <div className="col-md-6">
@@ -270,6 +263,8 @@ function AIFormTwo() {
                   selected={classDate}
                   onChange={(d) => setClassDate(d)}
                   dateFormat="MM/dd/yyyy"
+                  minDate={FIRST_AVAILABLE_DATE}
+                  openToDate={classDate || FIRST_AVAILABLE_DATE}
                   filterDate={(d) => !isDateDisabled(d)}   // IMPORTANT: negate to disable
                   dayClassName={getDayClassName}
                   className="form-control"
@@ -278,7 +273,7 @@ function AIFormTwo() {
                 />
               </div>
               <div className="col-md-6">
-                <label className="form-label">Program Time 1</label>
+                <label className="form-label">Class Time 1</label>
                 <select className="form-select" value={time} onChange={(e) => setTime(e.target.value)} required>
                   <option value="">Select a time</option>
                   {getAvailableTimeSlots(classDate).map((s) => (
@@ -293,6 +288,8 @@ function AIFormTwo() {
                   selected={classDate2}
                   onChange={(d) => setClassDate2(d)}
                   dateFormat="MM/dd/yyyy"
+                  minDate={FIRST_AVAILABLE_DATE}
+                  openToDate={classDate2 || FIRST_AVAILABLE_DATE}
                   filterDate={(d) => !isDateDisabled(d)}
                   dayClassName={getDayClassName}
                   className="form-control"
@@ -301,7 +298,7 @@ function AIFormTwo() {
                 />
               </div>
               <div className="col-md-6">
-                <label className="form-label">Program Time 2</label>
+                <label className="form-label">Class Time 2</label>
                 <select className="form-select" value={time2} onChange={(e) => setTime2(e.target.value)} required>
                   <option value="">Select a time</option>
                   {getAvailableTimeSlots(classDate2).map((s) => (
