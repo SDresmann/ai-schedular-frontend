@@ -12,8 +12,9 @@ import {
 
 const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:5000';
 
-// First day students can book. Everything before this is grayed out.
+// Bookable window: January 25 through April 30, 2027.
 const FIRST_AVAILABLE_DATE = new Date(2027, 0, 25);
+const LAST_AVAILABLE_DATE = new Date(2027, 3, 30);
 
 function AIFormTwo() {
   const [firstName, setFirstName] = useState('');
@@ -75,9 +76,12 @@ function AIFormTwo() {
   const isBeforeFirstClass = (date) =>
     moment(date).startOf('day').isBefore(moment(FIRST_AVAILABLE_DATE).startOf('day'));
 
+  const isAfterLastClass = (date) =>
+    moment(date).startOf('day').isAfter(moment(LAST_AVAILABLE_DATE).startOf('day'));
+
   const isDateDisabled = (date) => {
     if (!date) return false;
-    if (isBeforeFirstClass(date)) return true;
+    if (isBeforeFirstClass(date) || isAfterLastClass(date)) return true;
     const wd = moment(date).isoWeekday();
     if (wd >= 6) return true; // weekends
     const rawCount = getRawBookedCount(date);
@@ -254,7 +258,7 @@ function AIFormTwo() {
 
               <div className="col-12">
                 <small style={{ display: 'block', marginBottom: 6 }}>
-                  AI for Business is a 4-hour course. Choose both 2-hour sessions below. Dates before January 25, and dates that are crossed out, are unavailable.
+                  Grayed out dates are unavailable.
                 </small>
               </div>
               <div className="col-md-6">
@@ -264,6 +268,7 @@ function AIFormTwo() {
                   onChange={(d) => setClassDate(d)}
                   dateFormat="MM/dd/yyyy"
                   minDate={FIRST_AVAILABLE_DATE}
+                  maxDate={LAST_AVAILABLE_DATE}
                   openToDate={classDate || FIRST_AVAILABLE_DATE}
                   filterDate={(d) => !isDateDisabled(d)}   // IMPORTANT: negate to disable
                   dayClassName={getDayClassName}
@@ -289,6 +294,7 @@ function AIFormTwo() {
                   onChange={(d) => setClassDate2(d)}
                   dateFormat="MM/dd/yyyy"
                   minDate={FIRST_AVAILABLE_DATE}
+                  maxDate={LAST_AVAILABLE_DATE}
                   openToDate={classDate2 || FIRST_AVAILABLE_DATE}
                   filterDate={(d) => !isDateDisabled(d)}
                   dayClassName={getDayClassName}
