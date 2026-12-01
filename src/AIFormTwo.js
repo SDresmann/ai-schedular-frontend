@@ -12,9 +12,9 @@ import {
 
 const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:5000';
 
-// Bookable window: January 25 through April 30, 2027.
+// Bookable window: January 25 through April 16, 2027.
 const FIRST_AVAILABLE_DATE = new Date(2027, 0, 25);
-const LAST_AVAILABLE_DATE = new Date(2027, 3, 30);
+const LAST_AVAILABLE_DATE = new Date(2027, 3, 16);
 
 function AIFormTwo() {
   const [firstName, setFirstName] = useState('');
