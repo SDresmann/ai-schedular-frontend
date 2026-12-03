@@ -7,7 +7,6 @@ import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recapt
 import {
   clearBookedDatesCache,
   getBookedDates,
-  seedBookedDatesCache,
 } from './bookedDatesApi';
 
 const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:5000';
@@ -103,7 +102,7 @@ function AIFormTwo() {
   // --------------------------------------------------
   const updateValidDates = useCallback(async () => {
     try {
-      const map = await getBookedDates(API_BASE);
+      const map = await getBookedDates(API_BASE, { forceRefresh: true });
       setBookedDates(map);
       sessionStorage.setItem('bookedDates', JSON.stringify(map));
 
@@ -132,9 +131,7 @@ function AIFormTwo() {
     // Load any cached map first for snappy UI, then refresh
     const bd = sessionStorage.getItem('bookedDates');
     if (bd) {
-      const parsed = JSON.parse(bd);
-      setBookedDates(parsed);
-      seedBookedDatesCache(parsed);
+      setBookedDates(JSON.parse(bd));
     }
     updateValidDates();
   }, [updateValidDates]);
