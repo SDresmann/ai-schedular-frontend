@@ -54,8 +54,11 @@ function AIFormTwo() {
     return bookedDates?.[key] ?? [];
   };
 
-  // Raw count used to decide if the whole day is full (no string-matching needed)
-  const getRawBookedCount = (d) => getBookedForDate(d).length;
+  // A day is full only after both class times are booked.
+  const isDayFullyBooked = (d) => {
+    const booked = new Set(getBookedForDate(d));
+    return timeSlots.every((slot) => booked.has(slot));
+  };
 
   // Dropdown disables only the applicable slots that are booked (intersection)
   const getDisabledTimes = (d) => {
@@ -83,8 +86,7 @@ function AIFormTwo() {
     if (isBeforeFirstClass(date) || isAfterLastClass(date)) return true;
     const wd = moment(date).isoWeekday();
     if (wd >= 6) return true; // weekends
-    const rawCount = getRawBookedCount(date);
-    return rawCount > 0;
+    return isDayFullyBooked(date);
   };
 
   // Visual classes (purely cosmetic; do NOT block clicks)
@@ -92,8 +94,7 @@ function AIFormTwo() {
     if (!date) return '';
     const wd = moment(date).isoWeekday();
     if (wd >= 6) return '';
-    const rawCount = getRawBookedCount(date);
-    if (rawCount > 0) return 'fully-booked';
+    if (isDayFullyBooked(date)) return 'fully-booked';
     return '';
   };
 
@@ -114,8 +115,9 @@ function AIFormTwo() {
         // skip weekends
         while (cursor.isoWeekday() > 5) cursor = cursor.clone().add(1, 'day');
         const key = cursor.format('MM/DD/YYYY');
-        const cnt = (map[key] ?? []).length;
-        if (cnt < 1 && !cursor.isBefore(moment(FIRST_AVAILABLE_DATE), 'day')) preview.push(key);
+        const booked = new Set(map[key] ?? []);
+        const bothTaken = timeSlots.every((slot) => booked.has(slot));
+        if (!bothTaken && !cursor.isBefore(moment(FIRST_AVAILABLE_DATE), 'day')) preview.push(key);
         cursor = cursor.clone().add(1, 'day');
         guard++;
       }
